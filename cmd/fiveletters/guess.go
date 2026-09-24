@@ -53,3 +53,37 @@ func ApplyGuess(session *GameSession, guess string) (GuessResult, error) {
 
 	return GuessResult{Guess: normalizedGuess}, nil
 }
+
+func evaluateGuess(guess, answer string) [wordLength]LetterMark {
+	guessRunes := []rune(guess)
+	answerRunes := []rune(answer)
+
+	var marks [wordLength]LetterMark
+	for i := range marks {
+		marks[i] = MarkAbsent
+	}
+
+	remaining := make(map[rune]int)
+
+	for i, guessRune := range guessRunes {
+		if guessRune == answerRunes[i] {
+			marks[i] = MarkCorrect
+			continue
+		}
+
+		remaining[answerRunes[i]]++
+	}
+
+	for i, guessRune := range guessRunes {
+		if marks[i] == MarkCorrect {
+			continue
+		}
+
+		if remaining[guessRune] > 0 {
+			marks[i] = MarkMisplaced
+			remaining[guessRune]--
+		}
+	}
+
+	return marks
+}

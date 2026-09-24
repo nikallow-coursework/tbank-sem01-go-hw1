@@ -8,6 +8,97 @@ import (
 	"testing"
 )
 
+func TestEvaluateGuess(t *testing.T) {
+	tests := []struct {
+		name   string
+		answer string
+		guess  string
+		want   [wordLength]LetterMark
+	}{
+		{
+			name:   "all_correct",
+			answer: "арбуз",
+			guess:  "арбуз",
+			want: [wordLength]LetterMark{
+				MarkCorrect,
+				MarkCorrect,
+				MarkCorrect,
+				MarkCorrect,
+				MarkCorrect,
+			},
+		},
+		{
+			name:   "all_absent",
+			answer: "арбуз",
+			guess:  "лимон",
+			want: [wordLength]LetterMark{
+				MarkAbsent,
+				MarkAbsent,
+				MarkAbsent,
+				MarkAbsent,
+				MarkAbsent,
+			},
+		},
+		{
+			name:   "basic_mixed_marks",
+			answer: "озеро",
+			guess:  "арбуз",
+			want: [wordLength]LetterMark{
+				MarkAbsent,
+				MarkMisplaced,
+				MarkAbsent,
+				MarkAbsent,
+				MarkMisplaced,
+			},
+		},
+		{
+			name:   "repeated_guess_letters_use_answer_once",
+			answer: "отбор",
+			guess:  "около",
+			want: [wordLength]LetterMark{
+				MarkCorrect,
+				MarkAbsent,
+				MarkMisplaced,
+				MarkAbsent,
+				MarkAbsent,
+			},
+		},
+		{
+			name:   "repeated_answer_letters_can_be_used_separately",
+			answer: "банан",
+			guess:  "набна",
+			want: [wordLength]LetterMark{
+				MarkMisplaced,
+				MarkCorrect,
+				MarkMisplaced,
+				MarkMisplaced,
+				MarkMisplaced,
+			},
+		},
+		{
+			name:   "exact_matches_are_reserved_first",
+			answer: "каска",
+			guess:  "акула",
+			want: [wordLength]LetterMark{
+				MarkMisplaced,
+				MarkMisplaced,
+				MarkAbsent,
+				MarkAbsent,
+				MarkCorrect,
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := evaluateGuess(tc.guess, tc.answer)
+			if got != tc.want {
+				t.Errorf("evaluateGuess(%q, %q) = %v, want %v", tc.guess, tc.answer, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestApplyGuessNormalizesGuess(t *testing.T) {
 	session, err := StartGame([]string{"арбуз"}, 6, 52)
 	if err != nil {
