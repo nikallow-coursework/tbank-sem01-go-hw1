@@ -3,7 +3,6 @@ package main
 import (
 	"errors"
 	"fmt"
-	"slices"
 )
 
 type LetterMark uint8
@@ -48,7 +47,7 @@ func ApplyGuess(session *GameSession, guess string) (GuessResult, error) {
 		return GuessResult{}, fmt.Errorf("normalize guess: %w", err)
 	}
 
-	if !slices.Contains(session.dictionary, normalizedGuess) {
+	if _, exists := session.dictionary[normalizedGuess]; !exists {
 		return GuessResult{}, fmt.Errorf("guess %q: %w", normalizedGuess, ErrWordNotInDictionary)
 	}
 

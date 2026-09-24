@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"maps"
 	"reflect"
 	"slices"
 	"testing"
@@ -48,7 +49,7 @@ func TestApplyGuessRejectsGuess(t *testing.T) {
 			}
 
 			before := session
-			before.dictionary = slices.Clone(session.dictionary)
+			before.dictionary = maps.Clone(session.dictionary)
 			before.history = slices.Clone(session.history)
 
 			got, err := ApplyGuess(&session, tc.guess)
@@ -80,7 +81,7 @@ func TestApplyGuessRejectsInvalidSession(t *testing.T) {
 	inProgressWithoutAnswer := GameSession{
 		status:      StatusInProgress,
 		maxAttempts: 6,
-		dictionary:  []string{"арбуз"},
+		dictionary:  map[string]struct{}{"арбуз": {}},
 	}
 
 	tests := []struct {
@@ -100,7 +101,7 @@ func TestApplyGuessRejectsInvalidSession(t *testing.T) {
 			var before GameSession
 			if tc.session != nil {
 				before = *tc.session
-				before.dictionary = slices.Clone(tc.session.dictionary)
+				before.dictionary = maps.Clone(tc.session.dictionary)
 				before.history = slices.Clone(tc.session.history)
 			}
 

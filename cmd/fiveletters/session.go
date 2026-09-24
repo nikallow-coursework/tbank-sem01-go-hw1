@@ -22,7 +22,7 @@ var ErrInvalidMaxAttempts = errors.New("invalid max attempts")
 
 // GameSession represents the state of one game.
 type GameSession struct {
-	dictionary   []string
+	dictionary   map[string]struct{}
 	answer       string
 	maxAttempts  int
 	usedAttempts int
@@ -36,16 +36,20 @@ func StartGame(dictionary []string, maxAttempts int, seed int64) (GameSession, e
 		return GameSession{}, fmt.Errorf("max attempts must be positive: %w", ErrInvalidMaxAttempts)
 	}
 
-	normalizedDict, err := normalizeDictionary(dictionary)
+	normalizedWords, err := normalizeDictionary(dictionary)
 	if err != nil {
 		return GameSession{}, fmt.Errorf("normalize dictionary: %w", err)
 	}
 
 	rng := rand.New(rand.NewSource(seed))
-	answer := normalizedDict[rng.Intn(len(normalizedDict))]
+	answer := normalizedWords[rng.Intn(len(normalizedWords))]
+	wordSet := make(map[string]struct{}, len(normalizedWords))
+	for _, word := range normalizedWords {
+		wordSet[word] = struct{}{}
+	}
 
 	session := GameSession{
-		dictionary:   normalizedDict,
+		dictionary:   wordSet,
 		answer:       answer,
 		maxAttempts:  maxAttempts,
 		usedAttempts: 0,
