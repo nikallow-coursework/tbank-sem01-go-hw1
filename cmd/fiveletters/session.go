@@ -26,7 +26,7 @@ type GameSession struct {
 	answer       string
 	maxAttempts  int
 	usedAttempts int
-	history      []string
+	history      []GuessResult
 	status       GameStatus
 }
 
@@ -53,7 +53,7 @@ func StartGame(dictionary []string, maxAttempts int, seed int64) (GameSession, e
 		answer:       answer,
 		maxAttempts:  maxAttempts,
 		usedAttempts: 0,
-		history:      []string{},
+		history:      []GuessResult{},
 		status:       StatusInProgress,
 	}
 

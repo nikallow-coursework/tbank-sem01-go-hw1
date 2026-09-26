@@ -27,19 +27,8 @@ type GuessResult struct {
 
 // ApplyGuess validates and applies a guess to the session.
 func ApplyGuess(session *GameSession, guess string) (GuessResult, error) {
-	if session == nil {
-		return GuessResult{}, ErrInvalidSession
-	}
-
-	switch session.status {
-	case StatusWin, StatusLose:
-		return GuessResult{}, ErrGameFinished
-	case StatusInProgress:
-		if session.maxAttempts <= 0 || len(session.dictionary) == 0 || session.answer == "" {
-			return GuessResult{}, ErrInvalidSession
-		}
-	default:
-		return GuessResult{}, ErrInvalidSession
+	if err := validateSessionForGuess(session); err != nil {
+		return GuessResult{}, err
 	}
 
 	normalizedGuess, err := normalizeWord(guess)
@@ -51,7 +40,70 @@ func ApplyGuess(session *GameSession, guess string) (GuessResult, error) {
 		return GuessResult{}, fmt.Errorf("guess %q: %w", normalizedGuess, ErrWordNotInDictionary)
 	}
 
-	return GuessResult{Guess: normalizedGuess}, nil
+	result := GuessResult{
+		Guess: normalizedGuess,
+		Marks: evaluateGuess(normalizedGuess, session.answer),
+	}
+
+	session.history = append(session.history, result)
+	session.usedAttempts++
+
+	if normalizedGuess == session.answer {
+		session.status = StatusWin
+	} else if session.usedAttempts == session.maxAttempts {
+		session.status = StatusLose
+	}
+
+	return result, nil
+}
+
+func validateSessionForGuess(session *GameSession) error {
+	if session == nil {
+		return ErrInvalidSession
+	}
+
+	switch session.status {
+	case StatusWin, StatusLose:
+		return ErrGameFinished
+	case StatusInProgress:
+	default:
+		return fmt.Errorf("%w: unknown status %q", ErrInvalidSession, session.status)
+	}
+
+	if session.maxAttempts <= 0 {
+		return fmt.Errorf("%w: max attempts must be positive", ErrInvalidSession)
+	}
+
+	if len(session.dictionary) == 0 {
+		return fmt.Errorf("%w: dictionary is empty", ErrInvalidSession)
+	}
+
+	if session.answer == "" {
+		return fmt.Errorf("%w: answer is empty", ErrInvalidSession)
+	}
+
+	if _, exists := session.dictionary[session.answer]; !exists {
+		return fmt.Errorf("%w: answer is not in the dictionary", ErrInvalidSession)
+	}
+
+	if session.usedAttempts < 0 {
+		return fmt.Errorf("%w: used attempts cannot be negative", ErrInvalidSession)
+	}
+
+	if session.usedAttempts >= session.maxAttempts {
+		return fmt.Errorf("%w: no attempts remain for this game", ErrInvalidSession)
+	}
+
+	if len(session.history) != session.usedAttempts {
+		return fmt.Errorf(
+			"%w: history length %d does not match used attempts %d",
+			ErrInvalidSession,
+			len(session.history),
+			session.usedAttempts,
+		)
+	}
+
+	return nil
 }
 
 func evaluateGuess(guess, answer string) [wordLength]LetterMark {
