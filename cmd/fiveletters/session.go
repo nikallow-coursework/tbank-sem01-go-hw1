@@ -33,12 +33,12 @@ type GameSession struct {
 // StartGame creates a new game session.
 func StartGame(dictionary []string, maxAttempts int, seed int64) (GameSession, error) {
 	if maxAttempts <= 0 {
-		return GameSession{}, fmt.Errorf("max attempts must be positive: %w", ErrInvalidMaxAttempts)
+		return GameSession{}, fmt.Errorf("%w: got %d, want a positive number", ErrInvalidMaxAttempts, maxAttempts)
 	}
 
 	normalizedWords, err := normalizeDictionary(dictionary)
 	if err != nil {
-		return GameSession{}, fmt.Errorf("normalize dictionary: %w", err)
+		return GameSession{}, err
 	}
 
 	rng := rand.New(rand.NewSource(seed))

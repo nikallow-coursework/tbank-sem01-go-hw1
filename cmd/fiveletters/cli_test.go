@@ -12,7 +12,7 @@ func TestRunDeterministic(t *testing.T) {
 	runOnce := func() string {
 		t.Helper()
 
-		seed := int64(42)
+		seed := int64(52)
 		var out bytes.Buffer
 
 		if err := run(strings.NewReader(input), &out, &seed); err != nil {

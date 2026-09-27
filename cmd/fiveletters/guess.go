@@ -33,11 +33,11 @@ func ApplyGuess(session *GameSession, guess string) (GuessResult, error) {
 
 	normalizedGuess, err := normalizeWord(guess)
 	if err != nil {
-		return GuessResult{}, fmt.Errorf("normalize guess: %w", err)
+		return GuessResult{}, err
 	}
 
 	if _, exists := session.dictionary[normalizedGuess]; !exists {
-		return GuessResult{}, fmt.Errorf("guess %q: %w", normalizedGuess, ErrWordNotInDictionary)
+		return GuessResult{}, fmt.Errorf("%w: guess %q", ErrWordNotInDictionary, normalizedGuess)
 	}
 
 	result := GuessResult{
@@ -71,7 +71,7 @@ func validateSessionForGuess(session *GameSession) error {
 	}
 
 	if session.maxAttempts <= 0 {
-		return fmt.Errorf("%w: max attempts must be positive", ErrInvalidSession)
+		return fmt.Errorf("%w: got %d, want a positive number", ErrInvalidSession, session.maxAttempts)
 	}
 
 	if len(session.dictionary) == 0 {
