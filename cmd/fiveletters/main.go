@@ -4,25 +4,33 @@ package main
 import (
 	"bufio"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
+	"math/rand"
 	"os"
 	"strings"
 	"time"
 )
 
 func main() {
-	if err := run(os.Stdin, os.Stdout); err != nil {
-		if _, writeErr := fmt.Fprintf(os.Stderr, "Ошибка: %v\n", err); writeErr != nil {
-			os.Exit(1)
-		}
+	seed := flag.Int64("seed", time.Now().UnixNano(), "seed for reproducible games")
+	flag.Parse()
 
+	if err := run(os.Stdin, os.Stdout, seed); err != nil {
+		_, _ = fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-func run(in io.Reader, out io.Writer) error {
+func run(in io.Reader, out io.Writer, seed *int64) error {
 	scanner := bufio.NewScanner(in)
+
+	initialSeed := time.Now().UnixNano()
+	if seed != nil {
+		initialSeed = *seed
+	}
+	rng := rand.New(rand.NewSource(initialSeed))
 
 	for {
 		if _, err := fmt.Fprint(out, "1. Новая игра\n2. Выйти\nВыберите пункт: "); err != nil {
@@ -35,7 +43,7 @@ func run(in io.Reader, out io.Writer) error {
 
 		switch strings.TrimSpace(scanner.Text()) {
 		case "1":
-			session, err := StartGame(defaultDictionary(), 6, time.Now().UnixNano())
+			session, err := StartGame(defaultDictionary(), 6, rng.Int63())
 			if err != nil {
 				return fmt.Errorf("start game: %w", err)
 			}
