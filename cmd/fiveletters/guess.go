@@ -57,6 +57,7 @@ func ApplyGuess(session *GameSession, guess string) (GuessResult, error) {
 	return result, nil
 }
 
+// validateSessionForGuess checks whether a session can accept a guess.
 func validateSessionForGuess(session *GameSession) error {
 	if session == nil {
 		return ErrInvalidSession
@@ -106,6 +107,7 @@ func validateSessionForGuess(session *GameSession) error {
 	return nil
 }
 
+// evaluateGuess calculates letter marks for a guess.
 func evaluateGuess(guess, answer string) [wordLength]LetterMark {
 	guessRunes := []rune(guess)
 	answerRunes := []rune(answer)

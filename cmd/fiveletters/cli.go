@@ -10,6 +10,7 @@ import (
 	"time"
 )
 
+// run handles the console menu and starts game sessions.
 func run(in io.Reader, out io.Writer, seed *int64) error {
 	scanner := bufio.NewScanner(in)
 
@@ -52,6 +53,7 @@ func run(in io.Reader, out io.Writer, seed *int64) error {
 	}
 }
 
+// playGame handles input and output for one game session.
 func playGame(scanner *bufio.Scanner, out io.Writer, session *GameSession) error {
 	for session.status == StatusInProgress {
 		if _, err := fmt.Fprint(out, "\nВведите слово: "); err != nil {
@@ -116,6 +118,7 @@ func playGame(scanner *bufio.Scanner, out io.Writer, session *GameSession) error
 	}
 }
 
+// formatGuess formats one guess for console output.
 func formatGuess(result GuessResult) string {
 	var marksString strings.Builder
 
@@ -133,6 +136,7 @@ func formatGuess(result GuessResult) string {
 	return marksString.String() + " " + result.Guess
 }
 
+// attemptWord returns the correct Russian form for an attempt count.
 func attemptWord(attempts int) string {
 	lastTwoDigits := attempts % 100
 	if lastTwoDigits >= 11 && lastTwoDigits <= 14 {
