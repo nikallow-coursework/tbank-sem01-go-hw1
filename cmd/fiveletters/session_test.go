@@ -2,6 +2,8 @@ package main
 
 import (
 	"errors"
+	"maps"
+	"reflect"
 	"slices"
 	"testing"
 )
@@ -12,24 +14,35 @@ func TestStartGame(t *testing.T) {
 		dictionary     []string
 		maxAttempts    int
 		seed           int64
-		wantDictionary []string
 		wantAnswer     string
+		wantDictionary map[string]struct{}
 	}{
 		{
 			name:           "single_word",
 			dictionary:     []string{"арбуз"},
 			maxAttempts:    6,
 			seed:           52,
-			wantDictionary: []string{"арбуз"},
 			wantAnswer:     "арбуз",
+			wantDictionary: map[string]struct{}{"арбуз": {}},
 		},
 		{
 			name:           "normalized_dictionary",
 			dictionary:     []string{" КоВе\u0308Р "},
 			maxAttempts:    1,
 			seed:           52,
-			wantDictionary: []string{"ковёр"},
 			wantAnswer:     "ковёр",
+			wantDictionary: map[string]struct{}{"ковёр": {}},
+		},
+		{
+			name:        "multiple_normalized_words",
+			dictionary:  []string{" АрБуЗ ", "лимон", "кове\u0308р"},
+			maxAttempts: 6,
+			seed:        52,
+			wantDictionary: map[string]struct{}{
+				"арбуз": {},
+				"лимон": {},
+				"ковёр": {},
+			},
 		},
 	}
 
@@ -40,11 +53,14 @@ func TestStartGame(t *testing.T) {
 				t.Fatalf("StartGame(%q, %d, %d) returned error: %v", tc.dictionary, tc.maxAttempts, tc.seed, err)
 			}
 
-			if !slices.Equal(got.dictionary, tc.wantDictionary) {
-				t.Errorf("dictionary = %q, want %q", got.dictionary, tc.wantDictionary)
-			}
-			if got.answer != tc.wantAnswer {
+			if tc.wantAnswer != "" && got.answer != tc.wantAnswer {
 				t.Errorf("answer = %q, want %q", got.answer, tc.wantAnswer)
+			}
+			if _, exists := tc.wantDictionary[got.answer]; !exists {
+				t.Errorf("answer = %q, want a word from %v", got.answer, tc.wantDictionary)
+			}
+			if !maps.Equal(got.dictionary, tc.wantDictionary) {
+				t.Errorf("dictionary = %v, want %v", got.dictionary, tc.wantDictionary)
 			}
 			if got.maxAttempts != tc.maxAttempts {
 				t.Errorf("maxAttempts = %d, want %d", got.maxAttempts, tc.maxAttempts)
@@ -118,8 +134,7 @@ func TestStartGameInvalid(t *testing.T) {
 			if gotWordErr := errors.Is(err, ErrInvalidWord); gotWordErr != tc.wantWordErr {
 				t.Errorf("StartGame wraps ErrInvalidWord = %t, want %t", gotWordErr, tc.wantWordErr)
 			}
-			if got.dictionary != nil || got.answer != "" || got.maxAttempts != 0 ||
-				got.usedAttempts != 0 || got.history != nil || got.status != "" {
+			if !reflect.DeepEqual(got, GameSession{}) {
 				t.Errorf("StartGame returned session = %+v, want zero GameSession", got)
 			}
 		})
@@ -142,25 +157,26 @@ func TestStartGameDeterministic(t *testing.T) {
 		if first.answer != second.answer {
 			t.Errorf("answers with the same seed differ: %q and %q", first.answer, second.answer)
 		}
+		if !slices.Contains(dictionary, first.answer) {
+			t.Errorf("answer = %q, want a word from %q", first.answer, dictionary)
+		}
 	})
 }
 
-func TestStartGameIndependentDictionary(t *testing.T) {
-	t.Run("input_changed_after_start", func(t *testing.T) {
-		dictionary := []string{"арбуз", "лимон"}
-		got, err := StartGame(dictionary, 6, 52)
-		if err != nil {
-			t.Fatalf("StartGame returned error: %v", err)
-		}
+func TestStartGameIndependentOfInput(t *testing.T) {
+	dictionary := []string{"арбуз", "лимон"}
+	wantDictionary := map[string]struct{}{"арбуз": {}, "лимон": {}}
+	session, err := StartGame(dictionary, 6, 52)
+	if err != nil {
+		t.Fatalf("StartGame returned error: %v", err)
+	}
 
-		dictionary[0] = "банан"
-		dictionary[1] = "чайка"
-		wantDictionary := []string{"арбуз", "лимон"}
-		if !slices.Equal(got.dictionary, wantDictionary) {
-			t.Errorf("dictionary after input change = %q, want %q", got.dictionary, wantDictionary)
-		}
-		if !slices.Contains(got.dictionary, got.answer) {
-			t.Errorf("answer = %q, want a word from the session dictionary %q", got.answer, got.dictionary)
-		}
-	})
+	dictionary[0] = "банан"
+	dictionary[1] = "чайка"
+	if !maps.Equal(session.dictionary, wantDictionary) {
+		t.Errorf("dictionary after input change = %v, want %v", session.dictionary, wantDictionary)
+	}
+	if _, exists := wantDictionary[session.answer]; !exists {
+		t.Errorf("answer = %q, want an original dictionary word", session.answer)
+	}
 }
