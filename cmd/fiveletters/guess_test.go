@@ -269,14 +269,19 @@ func TestValidateSessionForGuess(t *testing.T) {
 
 	invalidMaxAttempts := baseSession
 	invalidMaxAttempts.maxAttempts = 0
+
 	emptyDictionary := baseSession
 	emptyDictionary.dictionary = nil
+
 	answerNotInDictionary := baseSession
 	answerNotInDictionary.answer = "лимон"
+
 	negativeUsedAttempts := baseSession
 	negativeUsedAttempts.usedAttempts = -1
+
 	historyAttemptsMismatch := baseSession
 	historyAttemptsMismatch.usedAttempts = 1
+
 	exhaustedInProgress := baseSession
 	exhaustedInProgress.usedAttempts = exhaustedInProgress.maxAttempts
 	exhaustedInProgress.history = make([]GuessResult, exhaustedInProgress.usedAttempts)
